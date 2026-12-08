@@ -1,6 +1,9 @@
 # Ügynökségkereső / Kompasz – munkautasítás Claude-nak
 
 Nyelv: a felhasználóval magyarul. Jelszót, tokent soha ne kérj a chatben: környezeti változó vagy GitHub Secret.
+Ha te hozol létre fiókot vagy generálsz jelszót: mindig mentsd el (fájlba a munkakönyvtárban, ne a repóba), add át a helyét, és ne zárd le
+a belépett munkamenetet, amíg minden beállítás (cím, kosár stb.) nincs kész. Önállóan dolgozz: ne adj feladatot a felhasználónak, ha
+magad is el tudod végezni; olyan e-mail-címet használj, amelynek a postafiókját látod (a céges Gmail van csatlakoztatva).
 
 ## Szerkezet
 - Egy lista = egy taxonómia: `szolgaltatas` (a toplista a szolgáltatás tulajdonsága: `kompasz_toplist_slug` term meta + szövegek),
