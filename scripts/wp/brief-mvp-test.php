@@ -18,6 +18,12 @@ foreach ([
         throw new \RuntimeException("Unexpected match for '$team' [$min, $max]");
     }
 }
+foreach (['' => '', '4' => 's1', '11–50' => 's2', '50-70' => '', '51' => 's3',
+    '251' => 's4', '50-10' => '', '0' => ''] as $value => $expected) {
+    if (client_size((string) $value) !== $expected) {
+        throw new \RuntimeException("Unexpected client size '$value'");
+    }
+}
 $text = scrub('hello@example.com, +36 30 123 4567, 300 000 Ft, 20–50 fő');
 if (strpos($text, '@') !== false || strpos($text, '4567') !== false ||
     strpos($text, '300 000 Ft') === false || strpos($text, '20–50 fő') === false) {

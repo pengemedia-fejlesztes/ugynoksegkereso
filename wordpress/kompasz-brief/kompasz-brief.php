@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Kompasz – Ajánlatkérő
  * Description: Négy lépéses projekttervezés, ügynökségválasztás és megerősített megrendelői fiók a Kompaszhoz.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires PHP: 7.4
  * Requires Plugins: kompasz-core
  */
@@ -14,22 +14,43 @@ require_once __DIR__ . '/matching.php';
 require_once __DIR__ . '/assistant.php';
 require_once __DIR__ . '/projects.php';
 
+// Do not open a second registration/dispatch path on sites with the quotes module.
+function native_quotes() {
+    return function_exists('kompasz_quote_settings') || function_exists('kompasz_qai_can_use')
+        || (defined('KOMPASZ_CORE_DIR') && is_file(KOMPASZ_CORE_DIR . 'inc/quotes.php'));
+}
+
+function available() {
+    if (!function_exists('kompasz_categories')) return false;
+    if (!native_quotes()) return true;
+    return function_exists('kompasz_quote_available') && kompasz_quote_available()
+        && function_exists('kompasz_qai_can_use') && kompasz_qai_can_use()
+        && function_exists('kompasz_qai_matches') && function_exists('kompasz_quote_settings')
+        && (wp_doing_ajax() || (function_exists('kompasz_quote_view_form')
+            && function_exists('kompasz_quote_privacy_url') && function_exists('kompasz_quote_needs_client')));
+}
+
+function recipient_limit() {
+    return native_quotes() ? min(5, max(1, (int) kompasz_quote_settings()['max_agencies'])) : 5;
+}
+
 function market() {
     $country = kompasz_locale()['country'];
     return apply_filters('kompasz_brief_market', [
         'country' => $country,
         'language' => kompasz_lang(),
         'currency' => $country === 'HU' ? 'HUF' : 'EUR',
-        'limits' => $country === 'HU' ? [300000, 1000000, 3000000, 10000000] : [1000, 5000, 10000, 25000],
+        'limits' => native_quotes() ? ($country === 'HU' ? [300000, 1000000, 3000000] : [750, 2500, 7500])
+            : ($country === 'HU' ? [300000, 1000000, 3000000, 10000000] : [1000, 5000, 10000, 25000]),
     ]);
 }
 
 function page_url() {
-    return home_url(kompasz_lang() === 'de' ? '/angebotsanfrage/' : '/ajanlatkeres/');
+    return home_url(!native_quotes() && kompasz_lang() === 'de' ? '/angebotsanfrage/' : '/ajanlatkeres/');
 }
 
 function url($extra = []) {
-    return add_query_arg(['ai' => '1'] + $extra, page_url());
+    return add_query_arg((native_quotes() ? ['brief' => '4'] : ['ai' => '1']) + $extra, page_url());
 }
 
 function current_path() {
@@ -52,7 +73,11 @@ function context() {
 
 // Explicit opt-in. A site's existing form and its POST handler keep their original URL.
 add_action('template_redirect', function () {
-    if (!function_exists('kompasz_categories') || !on_page() || ($_GET['ai'] ?? '') !== '1') return;
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') return;
+    if (!isset($_GET['brief']) && !isset($_GET['ai'])) return;
+    $native = native_quotes();
+    if (($native ? ($_GET['brief'] ?? '') !== '4' : ($_GET['ai'] ?? '') !== '1')
+        || !available() || !on_page()) return;
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     show_admin_bar(false);
     status_header(200);
@@ -67,20 +92,28 @@ add_action('template_redirect', function () {
         $service = $agency['cats'][0]->term_id ?? 0;
     }
     $user = wp_get_current_user();
+    $profile = $native ? ['company' => get_user_meta($user->ID, 'kq_company', true)]
+        : get_user_meta($user->ID, '_kbrief_profile', true);
     $config = [
         'market' => market(), 'services' => services(), 'selected' => $service,
-        'industries' => wp_list_pluck(kompasz_public_terms('iparag', 1), 'name'),
+        'industries' => function_exists('kompasz_qai_industries') ? kompasz_qai_industries()
+            : wp_list_pluck(kompasz_public_terms('iparag', 1), 'name'),
+        'native' => $native ? [
+            'nonce' => wp_create_nonce('kq_form'), 'action' => page_url(), 'profile' => home_url('/fiokom/'),
+            'needsClient' => (bool) ($user->exists() && kompasz_quote_needs_client($user->ID)),
+            'limit' => recipient_limit(),
+        ] : null,
         'direct' => $direct, 'directName' => published_agency($direct) ? get_the_title($direct) : '',
         'ajax' => admin_url('admin-ajax.php'), 'nonce' => wp_create_nonce('kompasz_brief'),
-        'ai' => api_key() !== '', 'home' => home_url('/'), 'start' => url(),
-        'classic' => is_page() ? add_query_arg($args, page_url()) : '',
+        'ai' => ai_provider(), 'home' => home_url('/'), 'start' => url(),
+        'classic' => $native || is_page() ? add_query_arg($args, page_url()) : '',
         'login' => wp_login_url(url($args)), 'logout' => html_entity_decode(wp_logout_url(home_url('/')), ENT_QUOTES),
         'password' => wp_lostpassword_url(url()), 'terms' => kompasz_page_url('aszf'),
-        'privacy' => kompasz_page_url('adatvedelem'),
+        'privacy' => $native ? kompasz_quote_privacy_url() : kompasz_page_url('adatvedelem'),
         'user' => $user->exists() ? [
             'name' => $user->display_name, 'email' => $user->user_email,
-            'profile' => (object) get_user_meta($user->ID, '_kbrief_profile', true),
-            'projects' => projects($user->ID),
+            'profile' => (object) $profile,
+            'projects' => $native ? [] : projects($user->ID),
         ] : null,
     ];
     add_filter('pre_get_document_title', function () { return kompasz__('Ajánlatkérés') . ' – ' . get_bloginfo('name'); });
@@ -98,10 +131,10 @@ add_action('template_redirect', function () {
     </body></html>
     <?php
     exit;
-}, 1);
+}, -1);
 
 add_action('wp_footer', function () {
-    if (!function_exists('kompasz_categories') || (on_page() && ($_GET['ai'] ?? '') === '1')) return;
+    if (native_quotes() || !available() || (on_page() && ($_GET['ai'] ?? '') === '1')) return;
     $args = on_page() ? context() : [];
     if (is_tax('szolgaltatas')) $args['szolgaltatas'] = get_queried_object_id();
     if (is_singular('ugynokseg')) $args['ugynokseg'] = get_queried_object_id();
@@ -150,18 +183,19 @@ function handle_request() {
         $expected = $site['scheme'] . '://' . $site['host'] . (isset($site['port']) ? ':' . $site['port'] : '');
         if ($origin !== $expected && !is_allowed_http_origin()) fail('expired', 403);
     }
-    if (!function_exists('kompasz_categories')) fail('unavailable', 503);
+    if (!available()) fail('unavailable', 403);
     $raw = $_POST['data'] ?? null;
     if (!is_string($raw) || strlen($raw) > 60000) fail('invalid');
     $data = json_decode(wp_unslash($raw), true, 8);
     if (!is_array($data) || !empty($data['fax']) || !in_array($data['lang'] ?? '', ['hu','de','en'], true)) fail('invalid');
     $op = field($data, 'op');
+    if (native_quotes() && !in_array($op, ['analyse', 'company', 'write', 'matches'], true)) fail('unavailable', 403);
     throttle('requests', 90, 600);
     switch ($op) {
         case 'analyse':
         case 'company':
         case 'write':
-            if (!api_key() || ($data['consent'] ?? null) !== true) fail('unavailable', 503);
+            if (!ai_provider() || ($data['consent'] ?? null) !== true) fail('unavailable', 503);
             throttle('ai', 18, 600);
             throttle('daily', 500, DAY_IN_SECONDS, 'global');
             wp_send_json_success(assistant($op, $data));

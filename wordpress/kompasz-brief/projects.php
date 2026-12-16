@@ -4,6 +4,7 @@ namespace Kompasz\Brief;
 defined('ABSPATH') || exit;
 
 add_action('init', function () {
+    if (native_quotes()) return;
     register_post_type('kbrief_project', [
         'label' => 'Kompasz projektek', 'public' => false, 'show_in_rest' => false,
         'supports' => ['author'], 'rewrite' => false, 'query_var' => false,

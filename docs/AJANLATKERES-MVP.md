@@ -1,6 +1,18 @@
 # A Kompasz négylépéses ajánlatkérője
 
-A `wordpress/kompasz-brief` külön WordPress-bővítmény. A `kompasz-core` szolgáltatásait, ügynökségeit és közvetlen e-mailre vonatkozó előfizetési szabályát használja. A főágon lévő 1.5.1-es adatmodellhez készült. A saját projektjeit külön tárolja. A hagyományos ajánlatkérés, a CF7 és az esetleg másik ágon fejlesztett projektfiók adatait nem migrálja.
+A `wordpress/kompasz-brief` külön WordPress-bővítmény. A főág és a telepített magyar oldal eltérő funkciói miatt két üzemmódja van.
+
+## A masteren futó Kompasz és a saját ajánlatkérő modulja
+
+- A próba címe `/ajanlatkeres/?brief=4`. Előre kiválasztott ügynökséggel és szolgáltatással `/ajanlatkeres/?brief=4&ugynokseg=17&szolgaltatas=850`. A meglévő `?ai=1`, a klasszikus űrlap, a fejléc és a beállítások változatlanok. A próba linkről indítható. A megjelenítés és az AJAX-kérések ellenőrzik a Kompasz hozzáférési szabályait. Kikapcsolt AI-modul mellett csak az adminisztrátorok próbálhatják ki.
+- A meglévő Claude-kapcsolatot a `kompasz_qai_call` kezeli a webhely saját modelljével és napi keretével. Az első lépésben megadott engedéllyel történik szövegelemzés és a negyedik képernyőhöz a kiírás elkészítése. A cég és a kapcsolattartó mezőit az AI nem kapja meg. A webes cégadatkeresés csak OpenAI módban elérhető. Claude módban kézzel adható meg a weboldal, az iparág és a cég létszáma.
+- Az ajánlások a `kompasz_qai_matches` pontozását és kizárásait használják, a keret és a megrendelői létszámsáv figyelembevételével. Utána pontos városra és igazolható ügynökségi méretre szűrünk, kihagyjuk a tesztcégeket és előre tesszük az alkalmas eredeti címzettet. A felső határ a beállított címzettszám, legfeljebb öt.
+- A négy lépés után a profilképernyő közvetlenül a megszokott `/ajanlatkeres/` címre POST-ol. A jelszó csak a WordPress űrlapnak megy. Belépés, `ajanlatkero` szerepkör, e-mailes megerősítő hivatkozás, `kompasz_quote` mentés, címzettellenőrzés, moderálás és küldés a meglévő modulban történik. Siker után a `/fiokom/` oldal következik. A szerveroldali hibák a hagyományos űrlapon jelennek meg. A külön profil-, levélküldő és érdeklődési végpontok ilyenkor tiltva vannak.
+- A masteren csak a kiegészítőt telepítsd. A Git főágán lévő alapbővítmény és téma eltér a telepítettől. Az ellenőrzéshez használj kitalált adatokat, ne indíts valódi küldést. Ellenőrizd a `?brief=4`, `?ai=1` és az eredeti címeket. A telepítés visszavonható a kiegészítő kikapcsolásával.
+
+## Önálló mód a Git főágának 1.5.1-es alapbővítményével
+
+A saját projektjeit külön tárolja. A hagyományos ajánlatkérés, a CF7 és az esetleg másik ágon fejlesztett projektfiók adatait nem migrálja.
 
 ## Telepítés
 

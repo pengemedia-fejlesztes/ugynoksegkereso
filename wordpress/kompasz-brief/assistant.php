@@ -7,6 +7,12 @@ function api_key() {
     return trim((string) (defined('KOMPASZ_OPENAI_KEY') ? KOMPASZ_OPENAI_KEY : getenv('OPENAI_API_KEY')));
 }
 
+function ai_provider() {
+    if (function_exists('kompasz_qai_call') && function_exists('kompasz_qai_cfg')
+        && !empty(kompasz_qai_cfg()['key'])) return 'claude';
+    return api_key() !== '' ? 'openai' : '';
+}
+
 function domain($url) {
     $host = strtolower((string) wp_parse_url(preg_match('~^https?://~i', $url) ? $url : 'https://' . $url, PHP_URL_HOST));
     if (!filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || !preg_match('/\.[a-z]{2,63}$/', $host)) return '';
@@ -53,6 +59,13 @@ function assistant($op, $data) {
         'schema' => ['type' => 'object', 'properties' => array_fill_keys($keys, ['type' => 'string']),
             'additionalProperties' => false, 'required' => $keys],
     ]];
+    if (ai_provider() === 'claude') {
+        if ($op === 'company') fail('unavailable', 503);
+        $instructions .= ' Reply only with a valid JSON object. Include every key with a string value (use an empty string if unknown). Keys: ' . implode(', ', $keys) . '.';
+        $text = kompasz_qai_call($instructions, $payload['input'], 1600);
+        if (is_wp_error($text) || !preg_match('/\{.*\}/s', (string) $text, $match)) fail('unavailable', 503);
+        return validated_answer(json_decode($match[0], true), $keys);
+    }
     $result = wp_remote_post('https://api.openai.com/v1/responses', [
         'timeout' => 24, 'redirection' => 0,
         'headers' => ['Content-Type' => 'application/json', 'Authorization' => 'Bearer ' . api_key()],
@@ -68,13 +81,18 @@ function assistant($op, $data) {
             if (($piece['type'] ?? '') === 'output_text') $answer = json_decode($piece['text'], true);
         }
     }
-    if (!is_array($answer) || array_diff($keys, array_keys($answer))) fail('unavailable', 503);
-    $out = [];
-    foreach ($keys as $key) $out[$key] = field($answer, $key, 3000);
+    $out = validated_answer($answer, $keys);
     if ($op === 'company') {
         $source = esc_url_raw($out['source'], ['https']);
         if (!$source || domain($source) !== $host || !in_array($source, $sources, true)) fail('unavailable', 503);
         $out['source'] = $source;
     }
+    return $out;
+}
+
+function validated_answer($answer, $keys) {
+    if (!is_array($answer) || array_diff($keys, array_keys($answer))) fail('unavailable', 503);
+    $out = [];
+    foreach ($keys as $key) $out[$key] = scrub(field($answer, $key, 3000));
     return $out;
 }
