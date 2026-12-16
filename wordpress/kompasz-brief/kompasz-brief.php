@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Kompasz – Ajánlatkérő
  * Description: Négy lépéses projekttervezés, ügynökségválasztás és megerősített megrendelői fiók a Kompaszhoz.
- * Version: 0.2.1
+ * Version: 0.3.0
  * Requires PHP: 7.4
  * Requires Plugins: kompasz-core
  */
@@ -13,6 +13,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/matching.php';
 require_once __DIR__ . '/assistant.php';
 require_once __DIR__ . '/projects.php';
+require_once __DIR__ . '/entry.php';
 
 // Do not open a second registration/dispatch path on sites with the quotes module.
 function native_quotes() {
@@ -134,9 +135,9 @@ add_action('template_redirect', function () {
 }, -1);
 
 add_action('wp_footer', function () {
+    if (is_front_page() || is_tax('szolgaltatas')) return;
     if (native_quotes() || !available() || (on_page() && ($_GET['ai'] ?? '') === '1')) return;
     $args = on_page() ? context() : [];
-    if (is_tax('szolgaltatas')) $args['szolgaltatas'] = get_queried_object_id();
     if (is_singular('ugynokseg')) $args['ugynokseg'] = get_queried_object_id();
     ?>
     <a hidden id="kbrief-start" class="btn sm" href="<?php echo esc_url(url($args)); ?>"><?php
