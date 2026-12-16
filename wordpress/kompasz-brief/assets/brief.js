@@ -26,7 +26,18 @@ function serviceLabel(item) {
         'Web, webshop és szoftver': ['Web, Onlineshops und Software','Web, e-commerce and software'],
         'CRM, adat és stratégia': ['CRM, Daten und Strategie','CRM, data and strategy']
     };
-    if (Object.hasOwn(local,item.name)) return t(item.name,...local[item.name]);
+    // The quotes module returns the compact menu name, not always the taxonomy name.
+    const shortNames = {
+        'SEO & GEO':'SEO és GEO',
+        'PPC & hirdetés':'PPC és online hirdetések',
+        'AI':'AI és automatizáció',
+        'PR & kreatív':'PR, márka és kreatív',
+        'Social & tartalom':'Social és tartalom',
+        'Web & webshop':'Web, webshop és szoftver',
+        'CRM & adat':'CRM, adat és stratégia'
+    };
+    const name = Object.hasOwn(shortNames,item.name) ? shortNames[item.name] : item.name;
+    if (Object.hasOwn(local,name)) return t(item.name,...local[name]);
     const labels = {
         'ai-agent-fejlesztes': ['AI agent és chatbot','KI-Agenten und Chatbots','AI agents and chatbots'],
         'facebook-instagram-hirdetes': ['Meta hirdetések','Meta-Anzeigen','Meta ads'],

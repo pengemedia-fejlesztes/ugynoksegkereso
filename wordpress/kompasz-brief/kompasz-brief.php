@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Kompasz – Ajánlatkérő
  * Description: Négy lépéses projekttervezés, ügynökségválasztás és megerősített megrendelői fiók a Kompaszhoz.
- * Version: 0.2.0
+ * Version: 0.2.1
  * Requires PHP: 7.4
  * Requires Plugins: kompasz-core
  */
