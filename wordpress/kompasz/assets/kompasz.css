@@ -387,3 +387,10 @@ a.chip:hover{background:var(--ink);color:#fff}
 .pmap-cap a{color:var(--accent);font-weight:600}
 .svc.pills small{font-weight:600;color:var(--accent);margin-left:2px}
 @media (max-width:640px){.kmap-pub{height:240px}}
+
+/* Projekt indítása (AI-ajánlatkérő) gombok */
+.brief-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 0}
+.brief-cta .note{font-size:13px;color:var(--mut)}
+.pbrief{background:var(--fbg);border-color:var(--fline)}
+.pbrief .note{margin:8px 0 16px}
+.ph-act .btn-line{margin-left:8px}

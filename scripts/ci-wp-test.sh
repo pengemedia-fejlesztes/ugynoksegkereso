@@ -56,7 +56,8 @@ $WP kompasz import
 $WP kompasz migrate
 $WP kompasz setup
 $WP eval-file "$ROOT/scripts/wp/smoke.php"
-$WP kompasz doctor || true   # a teszt-WordPressben nincs Google API-kulcs: a doctor itt csak tájékoztat
+$WP kompasz doctor || true
+$WP eval-file "$ROOT/scripts/wp/brief-test.php"   # a teszt-WordPressben nincs Google API-kulcs: a doctor itt csak tájékoztat
 
 # HTTP: fő oldalak, egy toplista, egy ügynökség-profil (CF7 űrlappal)
 php -S "127.0.0.1:$PORT" -t wp > server.log 2>&1 &
@@ -75,7 +76,14 @@ for url in "http://127.0.0.1:$PORT/" "$TOP_URL" "$SVC_URL" "$AGENCY"; do
   code=$(curl -s -o page.html -w '%{http_code}' "$url")
   if [ "$code" != 200 ] || grep -qiE 'critical error|Fatal error|Warning:|Notice:' page.html; then echo "::error::HTTP $code $url $(grep -oiE '(Fatal error|Warning|Notice):[^<]{0,200}' page.html | head -1)"; fail=1; else echo "OK $code $url"; fi
 done
-grep -q 'wpcf7' page.html && echo "OK ajánlatkérő űrlap a profilon" || { echo "HIBA: nincs ajánlatkérő űrlap a profilon"; fail=1; }
+grep -q 'projekt-inditas/?ceg=' page.html && echo "OK ajánlatkérés (Projekt indítása) gomb a profilon" || { echo "::error::nincs Projekt indítása gomb a profilon"; fail=1; }
+# Projekt indítása: saját oldal (téma fejléce nélkül) és a Projektjeim oldal
+for path in projekt-inditas projektjeim; do
+  code=$(curl -s -o brief.html -w '%{http_code}' "http://127.0.0.1:$PORT/$path/")
+  if [ "$code" != 200 ] || grep -qiE 'critical error|Fatal error|Warning:|Notice:' brief.html; then echo "::error::HTTP $code /$path/"; fail=1; else echo "OK $code /$path/"; fi
+done
+curl -s -o brief.html "http://127.0.0.1:$PORT/projekt-inditas/"
+grep -q 'id="kb-app"' brief.html && grep -q 'KOMPASZ_BRIEF' brief.html && echo "OK a Projekt indítása oldal a beszélgetős felülettel" || { echo "::error::a /projekt-inditas/ nem a beszélgetős oldal"; fail=1; }
 grep -qi 'rankmath' page.html && grep -q 'og:title' page.html && echo "OK Rank Math a profilon" || { echo "::error::nincs Rank Math kimenet a profilon"; fail=1; }
 grep -q 'kmap-pub\|id="helyszin"' page.html && echo "OK térkép a profilon" || echo "figyelem: a profilon nincs térkép (nincs pozíció – a teszt nem kérdezi le a Nominatimot)"
 HOME_URL=$($WP option get home)

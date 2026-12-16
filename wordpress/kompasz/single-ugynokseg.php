@@ -30,7 +30,7 @@ $around = $list ? array_slice($list, max(0, min($pos - 3, count($list) - 5)), 5,
           <h1><?php echo esc_html($a['name']); ?></h1>
           <?php echo kompasz_rating_html($a, true); ?>
           <?php if ($a['intro']) printf('<p class="ph-intro">%s</p>', esc_html($a['intro'])); ?>
-          <div class="ph-act"><?php echo kompasz_contact_btn($a, 'btn lg'); ?><?php if ($a['domain'] && function_exists('kompasz_agency_has') && kompasz_agency_has($a['id'], 'website')) printf('<a class="ph-web" href="%s" target="_blank" rel="nofollow noopener">%s</a>', esc_url($a['website']), esc_html($a['domain'])); ?></div>
+          <div class="ph-act"><?php echo kompasz_brief_btn($a['id'], $cat, 'btn lg'); ?><?php echo kompasz_contact_btn($a, 'btn-line'); ?><?php if ($a['domain'] && function_exists('kompasz_agency_has') && kompasz_agency_has($a['id'], 'website')) printf('<a class="ph-web" href="%s" target="_blank" rel="nofollow noopener">%s</a>', esc_url($a['website']), esc_html($a['domain'])); ?></div>
         </div>
       </section>
 
@@ -95,7 +95,15 @@ $around = $list ? array_slice($list, max(0, min($pos - 3, count($list) - 5)), 5,
       </section>
       <?php endif; ?>
 
-      <?php $cf7 = function_exists('kompasz_cf7_html') ? kompasz_cf7_html($a['id']) : ''; if ($cf7): ?>
+      <?php if (function_exists('kompasz_brief_url') && kompasz_lang() === 'hu'): ?>
+      <section class="pbox pbrief" id="projekt">
+        <h2><?php echo esc_html(sprintf('Ajánlatkérés: %s', $a['name'])); ?></h2>
+        <p class="note">Írd le a saját szavaiddal, mire van szükséged – az asszisztens pár kérdéssel összeállítja a projekt-briefet, és mellé még legfeljebb 4 hasonló ügynökséget ajánl. Ingyenes, kb. 3 perc; az elérhetőségedet csak az érdeklődő ügynökségek kapják meg.</p>
+        <?php echo kompasz_brief_btn($a['id'], $cat, 'btn lg', 'Projekt indítása →'); ?>
+      </section>
+      <?php endif; ?>
+
+      <?php $cf7 = function_exists('kompasz_cf7_html') && !function_exists('kompasz_brief_url') ? kompasz_cf7_html($a['id']) : ''; if ($cf7): ?>
       <section class="pbox pform" id="ajanlatkeres">
         <h2><?php echo esc_html(sprintf(kompasz__('Ajánlatkérés: %s'), $a['name'])); ?></h2>
         <p class="note"><?php echo esc_html(kompasz__('Írd le röviden, miben kérsz segítséget – az ügynökség a megadott elérhetőségen keres.')); ?></p>

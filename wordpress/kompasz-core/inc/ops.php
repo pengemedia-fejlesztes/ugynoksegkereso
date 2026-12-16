@@ -46,6 +46,10 @@ function kompasz_doctor() {
     $check('Belépési cím (WPS Hide Login)', $whl && get_option('whl_page'), $whl ? home_url('/' . get_option('whl_page', 'login') . '/') : 'nincs bekapcsolva', false);
     $geo = count(get_posts(['post_type' => 'ugynokseg', 'post_status' => 'publish', 'fields' => 'ids', 'numberposts' => -1, 'meta_key' => 'kompasz_lat']));
     $check('Térkép-pozíció', true, $geo . ' / ' . wp_count_posts('ugynokseg')->publish . ' ügynökségnél');
+    $check('Projekt indítása oldal', (bool) get_page_by_path(kompasz_brief_page_slug()) && (bool) get_page_by_path(kompasz_projects_page_slug()), kompasz_brief_url());
+    $check('Claude API-kulcs (AI-ajánlatkérő)', kompasz_ai_key() !== '', kompasz_ai_key() !== '' ? kompasz_ai_model() . ', ma ' . kompasz_ai_usage_today() . ' hívás' : 'hiányzik – az ajánlatkérő AI nélkül, gombokkal kérdez', false);
+    $waiting = count(get_posts(['post_type' => KOMPASZ_BRIEF_TYPE, 'fields' => 'ids', 'numberposts' => -1, 'meta_key' => 'kq_status', 'meta_value' => 'moderation']));
+    $check('Jóváhagyásra váró projekt', true, (string) $waiting);
     $check('Keresőrobotok', true, get_option('blog_public') ? 'indexelhető' : 'kitiltva (noindex)');
     return ['ok' => $fail === 0, 'rows' => $rows];
 }
@@ -53,6 +57,7 @@ function kompasz_doctor() {
 /** Telepítés utáni beállítás (WP-CLI és REST közös): ajánlatkérő űrlap, ütemezés, Rank Math, URL-szabályok. Visszaad: az űrlap azonosítója */
 function kompasz_setup() {
     $form = kompasz_cf7_ensure_form();
+    if (function_exists('kompasz_brief_install_pages')) kompasz_brief_install_pages();
     if (!wp_next_scheduled(KOMPASZ_GOOGLE_HOOK)) wp_schedule_event(time() + HOUR_IN_SECONDS, 'weekly', KOMPASZ_GOOGLE_HOOK);
     // Rank Math: fiók-összekapcsolás nélkül csak a regisztráció kihagyásával ír a fejlécbe (= a beállító varázsló „Skip” lépése)
     if (defined('RANK_MATH_VERSION') && !get_option('rank_math_registration_skip')) update_option('rank_math_registration_skip', true);

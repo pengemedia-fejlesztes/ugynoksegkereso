@@ -4,6 +4,25 @@ A verziószámok a `kompasz-core` bővítményé és a `kompasz` témáé (szema
 (`kompasz_schema` opció, `wordpress/kompasz-core/inc/migrate.php` → `kompasz_migrations()`); a migrációk telepítéskor
 automatikusan futnak (`wp kompasz migrate`), előtte a deploy adatbázis-mentést készít.
 
+## 1.6.0 – 2026-12-16 (séma: 8)
+
+### Új: Projekt indítása (AI-ajánlatkérő, a Clutch Project Brief mintájára)
+- Külön oldal: **/projekt-inditas/** (a téma fejléce nélkül, új fülön nyílik). A megrendelő a saját szavaival írja le a projektet,
+  az asszisztens beszélgetésben kérdez tovább: szolgáltatás → cél → fázis → költségkeret → kezdés → díjazás → helyszín →
+  cégazonosítás (céges e-mail vagy weboldal alapján: név, iparág, létszámsáv) → szerkeszthető projekt-brief →
+  ügynökségajánlás (legfeljebb 9, indoklással; legfeljebb 5 választható) → elérhetőség és küldés.
+- A végén **megrendelői fiók** jön létre (szerepkör: „Megrendelő (projektfiók)”), jelszó nélkül: a megerősítő e-mail linkje
+  egyben belépés. **/projektjeim/**: a megrendelő projektjei és az ügynökségek válasza; új belépőlink kérhető.
+- Ügynökségek: a briefet elérhetőség nélkül kapják e-mailben, „Érdekel” linkkel kapják meg a megrendelő elérhetőségét,
+  „Nem érdekel” esetén a megrendelő értesítést kap.
+- Admin: Kompasz → Projektek (beszélgetés, brief, állapotok; „Jóváhagyás és kiküldés” / „Elutasítás”). Beállítások:
+  Claude API-kulcs (vagy `KOMPASZ_CLAUDE_API_KEY` a wp-config.php-ban), modell (alap: claude-opus-5-5), napi hívás-korlát,
+  ellenőrzés kiküldés előtt. Kulcs nélkül AI nélkül, gombokkal kérdez.
+- Az AI-nak és az ügynökségeknek küldött szövegből az e-mail-címek és telefonszámok kiszűrve; tesztcég nem kerül ajánlásba.
+- „Ajánlatot kérek” gomb az ügynökség-adatlapon (a CF7 űrlap helyett) és a toplistákon; doctor: oldal, API-kulcs, várakozó projektek.
+- Adatvédelmi tájékoztató (új oldalakon): ajánlatkérés, megrendelői fiók, Anthropic mint AI-adatfeldolgozó.
+- Teszt: `scripts/wp/brief-test.php` (a CI futtatja): beszélgetés AI-val és AI nélkül, beküldés, fiók, kiküldés, Projektjeim.
+
 ## 1.5.1 – 2026-11-11 (séma: 7)
 
 ### Javítás

@@ -16,6 +16,10 @@ add_action('admin_init', function () {
     register_setting('kompasz', 'kompasz_google_api_key', ['type' => 'string', 'sanitize_callback' => 'sanitize_text_field']);
     register_setting('kompasz', 'kompasz_cf7_form', ['type' => 'integer', 'sanitize_callback' => 'absint']);
     register_setting('kompasz', 'kompasz_map_style', ['type' => 'string', 'sanitize_callback' => 'esc_url_raw']);
+    register_setting('kompasz', 'kompasz_claude_api_key', ['type' => 'string', 'sanitize_callback' => 'sanitize_text_field']);
+    register_setting('kompasz', 'kompasz_ai_model', ['type' => 'string', 'sanitize_callback' => function ($v) { return preg_match('/^claude-[a-z0-9.\-]+$/', (string) $v) ? $v : ''; }]);
+    register_setting('kompasz', 'kompasz_ai_daily_limit', ['type' => 'string', 'sanitize_callback' => function ($v) { return $v === '' ? '' : (string) absint($v); }]);
+    register_setting('kompasz', 'kompasz_brief_moderation', ['type' => 'string', 'sanitize_callback' => function ($v) { return $v ? '1' : '0'; }]);
 });
 
 function kompasz_settings_page() {
@@ -84,6 +88,22 @@ function kompasz_settings_page() {
                         <p class="description">Az ajánlatkérés a webhely adminisztrátori címére megy; előfizető ügynökségnél közvetlenül a cég e-mail címére (másolat az adminisztrátornak). Ügynökségenként az adatlapon felülírható.</p>
                     <?php endif; ?>
                 </td></tr>
+            </table>
+            <h2>Projekt indítása (AI-ajánlatkérő)</h2>
+            <p class="description">Külön oldal: <a href="<?php echo esc_url(kompasz_brief_url()); ?>" target="_blank"><?php echo esc_html(kompasz_brief_url()); ?></a> · megrendelői fiókok: <a href="<?php echo esc_url(kompasz_projects_url()); ?>" target="_blank">Projektjeim</a> · beérkezett projektek: <a href="<?php echo esc_url(admin_url('edit.php?post_type=' . KOMPASZ_BRIEF_TYPE)); ?>">Kompasz → Projektek</a>.
+                Kulcs nélkül is működik, csak AI nélkül: gombokkal kérdez, és a látogató szövegét változtatás nélkül teszi a briefbe.</p>
+            <table class="form-table">
+                <tr><th><label for="kompasz_claude_api_key">Claude API-kulcs</label></th><td>
+                    <?php if (defined('KOMPASZ_CLAUDE_API_KEY')): ?><em>A wp-config.php-ban van megadva.</em>
+                    <?php else: ?><input class="regular-text" type="password" autocomplete="off" id="kompasz_claude_api_key" name="kompasz_claude_api_key" value="<?php echo esc_attr(get_option('kompasz_claude_api_key')); ?>">
+                    <p class="description">platform.claude.com → API Keys. Biztonságosabb a wp-config.php-ban: <code>define('KOMPASZ_CLAUDE_API_KEY', '…');</code></p><?php endif; ?>
+                </td></tr>
+                <tr><th><label for="kompasz_ai_model">Modell</label></th><td><input class="regular-text" id="kompasz_ai_model" name="kompasz_ai_model" placeholder="claude-opus-5-5" value="<?php echo esc_attr(get_option('kompasz_ai_model')); ?>">
+                    <p class="description">Üresen: claude-opus-5-5. Olcsóbb: claude-sonnet-5-5 vagy claude-haiku-5-5.</p></td></tr>
+                <tr><th><label for="kompasz_ai_daily_limit">Napi AI-hívás korlát</label></th><td><input class="small-text" type="number" min="0" id="kompasz_ai_daily_limit" name="kompasz_ai_daily_limit" placeholder="500" value="<?php echo esc_attr(get_option('kompasz_ai_daily_limit')); ?>">
+                    <span class="description">Ma: <?php echo (int) kompasz_ai_usage_today(); ?> hívás. Egy projekt kb. 4–8 hívás. 0 = nincs korlát.</span>
+                    <?php $e = get_option('kompasz_ai_last_error'); if ($e) printf('<p class="description">Utolsó AI-hiba (%s): %s</p>', esc_html(wp_date('Y-m-d H:i', $e['at'])), esc_html($e['error'])); ?></td></tr>
+                <tr><th>Ellenőrzés kiküldés előtt</th><td><input type="hidden" name="kompasz_brief_moderation" value="0"><label><input type="checkbox" name="kompasz_brief_moderation" value="1" <?php checked(get_option('kompasz_brief_moderation', '1'), '1'); ?>> A megerősített projekt csak adminisztrátori jóváhagyás után megy ki az ügynökségeknek (ajánlott indulásnál)</label></td></tr>
             </table>
             <h2>Keresőmotorok</h2>
             <p>Állapot: <strong><?php echo get_option('blog_public') ? 'az oldal indexelhető' : 'a keresőrobotok ki vannak tiltva (noindex, robots.txt)'; ?></strong>.

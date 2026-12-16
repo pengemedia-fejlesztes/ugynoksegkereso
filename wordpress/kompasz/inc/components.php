@@ -203,3 +203,11 @@ function kompasz_listing($term, $args) {
     </div>
     <?php return ob_get_clean();
 }
+
+/** „Ajánlatot kérek” gomb: a Projekt indítása oldal új fülön (az ügynökség és a szolgáltatás előre kitöltve) */
+function kompasz_brief_btn($agency_id = 0, $term = null, $class = 'btn', $label = null) {
+    if (!function_exists('kompasz_brief_url') || kompasz_lang() !== 'hu') return '';
+    $args = array_filter(['ceg' => (int) $agency_id, 'szolg' => $term ? (int) $term->term_id : 0]);
+    return sprintf('<a class="%s" href="%s" target="_blank" rel="noopener">%s</a>', esc_attr($class), esc_url(kompasz_brief_url($args)), esc_html($label ?: 'Ajánlatot kérek'));
+}
+

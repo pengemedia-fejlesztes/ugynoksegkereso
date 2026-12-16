@@ -396,6 +396,9 @@ function kompasz_migrations() {
         7 => ['Csapatméret szám + „+”; város → megye; iparágak összevonása (kb. 20 csoport); minősítések hivatalos neve', function () {
             return kompasz_migration_7();
         }],
+        8 => ['Projekt indítása (AI-ajánlatkérő): /projekt-inditas/ és /projektjeim/ oldal, megrendelői szerepkör', function () {
+            return kompasz_brief_install_pages();
+        }],
     ];
 }
 
